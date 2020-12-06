@@ -3,7 +3,7 @@ A .NET Core C# solution built to check the market and trigger buy/sell action.  
 
 # Projects
 Worker Service - Checks the market and triggers buy/sell action.
-Web Application - To allow adding Robinhood creds, updating market variables minimums and limits, and testing historical data.
+Web Application - To allow adding Robinhood creds, updating market variable minimums and limits, and testing historical data.
 Database - To allow querying existing runs to find which variable values work best.
 
 # Variables
