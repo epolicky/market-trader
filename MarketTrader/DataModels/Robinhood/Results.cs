@@ -1,14 +1,14 @@
 ﻿using System;
 
-namespace MarketTrader.WorkerService.DataModels
+namespace MarketTrader.WorkerService.DataModels.Robinhood
 {
 
     public class StockResult
     {
-        public Results[] results { get; set; }
+        public Stock[] results { get; set; }
     }
 
-    public class Results
+    public class Stock
     {
         public DateTime created_at { get; set; }
         public string id { get; set; }
@@ -18,7 +18,7 @@ namespace MarketTrader.WorkerService.DataModels
         public string owner_type { get; set; }
         public DateTime updated_at { get; set; }
         public string weight { get; set; }
-        public float market_cap { get; set; }
+        public long? market_cap { get; set; }
         public string name { get; set; }
         public int open_positions { get; set; }
         public string symbol { get; set; }

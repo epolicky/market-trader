@@ -1,4 +1,4 @@
-﻿namespace MarketTrader.WorkerService.DataModels
+﻿namespace MarketTrader.WorkerService.DataModels.Robinhood
 {
     public class Token
     {
