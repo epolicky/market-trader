@@ -1,4 +1,5 @@
-﻿using MarketTrader.WorkerService.DataModels.Robinhood;
+﻿using MarketTrader.WorkerService.DataModels;
+using MarketTrader.WorkerService.DataModels.Robinhood;
 using MarketTrader.WorkerService.Helpers;
 using MarketTrader.WorkerService.Helpers.Sandhills.Telematics.API.Helpers;
 using Microsoft.Extensions.Caching.Memory;
@@ -23,30 +24,36 @@ namespace MarketTrader.WorkerService.Managers
 
         public async Task Run(CancellationToken stoppingToken)
         {
+            var dictStockInfo = new Dictionary<string, DailyStockInfo>();
+            var blackList = new HashSet<string>();
+
             //Get an auth token
-            Token token = oFactory.oRobinhoodData.GetToken();
+            Token token = RetryHelper.Execute(() => oFactory.oRobinhoodData.GetToken(), 5000, 3);
 
             if (!string.IsNullOrWhiteSpace(token?.access_token))
             {
-                while (!stoppingToken.IsCancellationRequested)
+                List<DataModels.Robinhood.Instrument> instruments = oFactory.oRobinhoodDataManager.GetAllInstruments(token.access_token);
+
+                if (instruments.Any())
                 {
-                    LogHelper.WriteToFile(DateTime.Now.ToString("HH:mm:ss"), true);
+                    while (!stoppingToken.IsCancellationRequested)
+                    {
 
-                    //if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0) && DateTime.Now.TimeOfDay < new TimeSpan(15, 0, 0))
-                    //{
-                        List<DataModels.Robinhood.Stock> stocks = GetStocksByAllLists(token.access_token);
+                        LogHelper.WriteToFile(DateTime.Now.ToString("HH:mm:ss"), true);
 
-                        if (stocks.Any())
-                        {
-                            oFactory.oRobinhoodDataManager.StartTrading(token.access_token, stocks);
-                            //oFactory.oYahooFinanceDataManager.HistoricalTest(token.access_token, distinctStocks.Select(x => x.symbol).ToList());
-                            //oFactory.oRobinhoodDataManager.HistoricalTest(token.access_token, stocks);
-                        }
-                        else
-                            LogHelper.WriteToFile($"{nameof(GetStocksByAllLists)} didn't return any stocks.");
-                    //}
-                    await Task.Delay(50000, stoppingToken);
+                        //if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0) && DateTime.Now.TimeOfDay < new TimeSpan(15, 0, 0))
+                        //{
+                        //oFactory.oRobinhoodDataManager.StartTrading(token.access_token, instruments, ref dictStockInfo, ref blackList);
+                        //oFactory.oYahooFinanceDataManager.HistoricalTest(token.access_token, stocks);
+                        oFactory.oRobinhoodDataManager.HistoricalTest(token.access_token, instruments);
+                        //}
+
+                        await Task.Delay(40000, stoppingToken);
+                    }
                 }
+                else
+                    LogHelper.WriteToFile($"Didn't return any instruments.");
+
             }
         }
 

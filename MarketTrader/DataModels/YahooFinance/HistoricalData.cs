@@ -14,12 +14,12 @@ namespace MarketTrader.WorkerService.DataModels.YahooFinance
     public class Price
     {
         public string date { get; set; }
-        public double open { get; set; }
-        public double high { get; set; }
-        public double low { get; set; }
-        public double close { get; set; }
-        public long volume { get; set; }
-        public double adjclose { get; set; }
+        public string open { get; set; }
+        public string high { get; set; }
+        public string low { get; set; }
+        public string close { get; set; }
+        public string volume { get; set; }
+        public string adjclose { get; set; }
     }
 
     public class TimeZone

@@ -2,6 +2,7 @@
 using MarketTrader.WorkerService.Helpers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -32,21 +33,61 @@ namespace MarketTrader.WorkerService.Data
             return new List<string>();
         }
 
+        public List<Instrument> GetInstruments(string token)
+        {
+            var intruments = new List<Instrument>();
+            string url = $"{SettingsHelper.RobinhoodURL}/instruments/?state=active&tradeable=true";
+            bool run = true;
+
+            while (run)
+            {
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "GET";
+                request.Accept = "*/*";
+
+                using (HttpWebResponse oResponse = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(oResponse.GetResponseStream()))
+                {
+                    string responseString = reader.ReadToEnd();
+                    var result = (Instruments)JsonConvert.DeserializeObject(responseString, typeof(Instruments), new StringEnumConverter());
+
+
+                    if (result?.results != null)
+                        intruments.AddRange(result.results);
+
+                    if (string.IsNullOrWhiteSpace(result?.next))
+                        run = false;
+                    else
+                        url = result.next;
+                }
+            }
+
+            return intruments;
+        }
+
         public List<Stock> GetStocks(string token, string list)
         {
-            var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/midlands/lists/items/?list_id={list}");
-            request.Method = "GET";
-            request.Accept = "*/*";
-            request.Headers.Add("Authorization", "Bearer " + token);
-
-            using (HttpWebResponse oResponse = (HttpWebResponse)request.GetResponse())
-            using (var reader = new StreamReader(oResponse.GetResponseStream()))
+            try
             {
-                var result = (StockResult)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(StockResult), new StringEnumConverter());
+                var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/midlands/lists/items/?list_id={list}");
+                request.Method = "GET";
+                request.Accept = "*/*";
+                request.Headers.Add("Authorization", "Bearer " + token);
 
-                if (result?.results != null)
-                    return result.results.ToList();
+                using (HttpWebResponse oResponse = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(oResponse.GetResponseStream()))
+                {
+                    var result = (StockResult)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(StockResult), new StringEnumConverter());
+
+                    if (result?.results != null)
+                        return result.results.ToList();
+                }
             }
+            catch (System.Exception)
+            {
+                LogHelper.WriteToFile(token + Environment.NewLine + list);
+            }
+
 
             return new List<Stock>();
         }
@@ -66,6 +107,7 @@ namespace MarketTrader.WorkerService.Data
 
                 if (result != null)
                 {
+                    result.results = result.results.Where(x => x != null).ToArray();
                     for (int i = 0; i < result.results.Count(); i++)
                     {
                         result.results[i].symbol = symbols[i];
@@ -102,7 +144,7 @@ namespace MarketTrader.WorkerService.Data
 
         public List<Historical> GetHistoricalQuote(string token, string symbol)
         {
-            var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/marketdata/historicals/{symbol}/?bounds=regular&interval=5minute&span=week");
+            var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/marketdata/historicals/{symbol}/?bounds=regular&interval=5minute&span=day");
             request.Method = "GET";
             request.Accept = "*/*";
             request.Headers.Add("Authorization", "Bearer " + token);
@@ -121,7 +163,6 @@ namespace MarketTrader.WorkerService.Data
 
         public Token Order(string token, string symbol, string side, string price, string instrumentURL)
         {
-            string test = SettingsHelper.RobinhoodURL;
             var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/orders/");
             request.Method = "POST";
             request.ContentType = "application/x-www-form-urlencoded";
@@ -145,7 +186,26 @@ namespace MarketTrader.WorkerService.Data
 
             using (var response = (HttpWebResponse)request.GetResponse())
             using (var reader = new StreamReader(response.GetResponseStream()))
+            {
                 return (Token)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(Token), new StringEnumConverter());
+            }
+        }
+
+        public List<DataModels.Robinhood.Quote> GetQuotes(string token, List<string> symbols)
+        {
+            var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/quotes/?symbols={string.Join(",", symbols)}");
+            request.Method = "GET";
+            request.Accept = "*/*";
+            request.Headers.Add("Authorization", "Bearer " + token);
+
+            using (var response = (HttpWebResponse)request.GetResponse())
+            using (var reader = new StreamReader(response.GetResponseStream()))
+            {
+                string responsestring = reader.ReadToEnd();
+                DataModels.Robinhood.Quotes result = (DataModels.Robinhood.Quotes)JsonConvert.DeserializeObject(responsestring, typeof(DataModels.Robinhood.Quotes), new StringEnumConverter());
+
+                return result?.results?.ToList();
+            }
         }
     }
 }

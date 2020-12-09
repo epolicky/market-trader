@@ -6,7 +6,7 @@ namespace MarketTrader.WorkerService.Helpers
     public static class LogHelper
     {
         public static object syncLock = new object();
-        public static void WriteToFile(string message, bool consoleOnly = false)
+        public static void WriteToFile(string message, bool consoleOnly = false, bool textFileOnly = false)
         {
             try
             {
@@ -22,10 +22,11 @@ namespace MarketTrader.WorkerService.Helpers
                             file.WriteLine(message);
                     }
 
-                    Console.WriteLine(message);
+                    if (!textFileOnly)
+                        Console.WriteLine(message);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 var test = "";
             }
