@@ -1,5 +1,6 @@
 ﻿using MarketTrader.WorkerService.DataModels.Robinhood;
 using MarketTrader.WorkerService.Helpers;
+using MarketTrader.WorkerService.Helpers.Sandhills.Telematics.API.Helpers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using System;
@@ -36,30 +37,32 @@ namespace MarketTrader.WorkerService.Data
         public List<Instrument> GetInstruments(string token)
         {
             var intruments = new List<Instrument>();
-            string url = $"{SettingsHelper.RobinhoodURL}/instruments/?state=active&tradeable=true";
-            bool run = true;
+            string url = $"{SettingsHelper.RobinhoodURL}/instruments/";
 
-            while (run)
+            while (!string.IsNullOrWhiteSpace(url))
             {
-                var request = (HttpWebRequest)WebRequest.Create(url);
-                request.Method = "GET";
-                request.Accept = "*/*";
 
-                using (HttpWebResponse oResponse = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(oResponse.GetResponseStream()))
+                url = RetryHelper.Execute(() =>
                 {
-                    string responseString = reader.ReadToEnd();
-                    var result = (Instruments)JsonConvert.DeserializeObject(responseString, typeof(Instruments), new StringEnumConverter());
+                    var request = (HttpWebRequest)WebRequest.Create(url);
+                    request.Method = "GET";
+                    request.Accept = "*/*";
+
+                    using (var response = (HttpWebResponse)request.GetResponse())
+                    using (var reader = new StreamReader(response.GetResponseStream()))
+                    {
+                        var result = (Instruments)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(Instruments), new JsonSerializerSettings
+                        {
+                            NullValueHandling = NullValueHandling.Ignore
+                        });
 
 
-                    if (result?.results != null)
-                        intruments.AddRange(result.results);
+                        if (result?.results != null)
+                            intruments.AddRange(result.results);
 
-                    if (string.IsNullOrWhiteSpace(result?.next))
-                        run = false;
-                    else
-                        url = result.next;
-                }
+                        return result.next;
+                    }
+                }, 5000, 3);
             }
 
             return intruments;
@@ -161,33 +164,66 @@ namespace MarketTrader.WorkerService.Data
             return new List<Historical>();
         }
 
-        public Token Order(string token, string symbol, string side, string price, string instrumentURL)
+        public Order Order(string token, string symbol, string side, string price, string instrumentURL, int quantity)
         {
-            var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/orders/");
-            request.Method = "POST";
-            request.ContentType = "application/x-www-form-urlencoded";
-            request.Headers.Add("Authorization", "Bearer " + token);
+            var order = new Order();
 
-            var content = HttpUtility.ParseQueryString(string.Empty);
-            content["account"] = $"{SettingsHelper.RobinhoodURL}/accounts/{SettingsHelper.RobinhoodAccountNumber}/";
-            content["instrument"] = instrumentURL;
-            content["price"] = price;
-            content["quantity"] = "1";
-            content["side"] = side;
-            content["symbol"] = symbol;
-            content["time_in_force"] = "gfd";
-            content["trigger"] = "immediate";
-            content["type"] = "market";
-
-            byte[] data = Encoding.ASCII.GetBytes(content.ToString());
-            request.ContentLength = data.Length;
-            using (var stream = request.GetRequestStream())
-                stream.Write(data, 0, data.Length);
-
-            using (var response = (HttpWebResponse)request.GetResponse())
-            using (var reader = new StreamReader(response.GetResponseStream()))
+            try
             {
-                return (Token)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(Token), new StringEnumConverter());
+                var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/orders/");
+                request.Method = "POST";
+                request.ContentType = "application/x-www-form-urlencoded";
+                request.Headers.Add("Authorization", "Bearer " + token);
+
+                var content = HttpUtility.ParseQueryString(string.Empty);
+                content["account"] = $"{SettingsHelper.RobinhoodURL}/accounts/{SettingsHelper.RobinhoodAccountNumber}/";
+                content["instrument"] = instrumentURL;
+                content["price"] = price;
+                content["quantity"] = quantity.ToString();
+                content["side"] = side;
+                content["symbol"] = symbol;
+                content["time_in_force"] = "gfd";
+                content["trigger"] = "immediate";
+                content["type"] = "market";
+
+                byte[] data = Encoding.ASCII.GetBytes(content.ToString());
+                request.ContentLength = data.Length;
+                using (var stream = request.GetRequestStream())
+                    stream.Write(data, 0, data.Length);
+
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream()))
+                {
+                    order = (Order)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(Order), new StringEnumConverter());
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteToFile(ex.Message + Environment.NewLine + ex.StackTrace);
+            }
+
+            return order;
+        }
+
+        public Order GetOrder(string token, string id)
+        {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create($"{SettingsHelper.RobinhoodURL}/orders/{id}/");
+                request.Method = "GET";
+                request.Accept = "*/*";
+                request.Headers.Add("Authorization", $"Bearer {token}");
+
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream()))
+                {
+                    return (DataModels.Robinhood.Order)JsonConvert.DeserializeObject(reader.ReadToEnd(), typeof(DataModels.Robinhood.Order), new StringEnumConverter());
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteToFile($"{ex.Message}{Environment.NewLine}{ex.StackTrace}");
+                return new Order() { average_price = 1 };
             }
         }
 

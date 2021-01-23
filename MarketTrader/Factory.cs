@@ -1,4 +1,5 @@
-﻿using MarketTrader.WorkerService.Data;
+﻿using AutoMapper;
+using MarketTrader.WorkerService.Data;
 using MarketTrader.WorkerService.Managers;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -6,10 +7,12 @@ namespace MarketTrader.WorkerService
 {
     public class Factory
     {
+        private readonly IMapper mapper;
         private readonly IMemoryCache cacheHelper;
-        public Factory(IMemoryCache cacheHelper)
+        public Factory(IMemoryCache cacheHelper, IMapper mapper)
         {
             this.cacheHelper = cacheHelper;
+            this.mapper = mapper;
         }
 
         #region Data
@@ -45,7 +48,7 @@ namespace MarketTrader.WorkerService
             get
             {
                 if (_oRobinhoodDataManager == null)
-                    _oRobinhoodDataManager = new RobinhoodDataManager(this, cacheHelper);
+                    _oRobinhoodDataManager = new RobinhoodDataManager(this, cacheHelper, mapper);
 
                 return _oRobinhoodDataManager;
             }

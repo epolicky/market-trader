@@ -14,7 +14,7 @@ namespace MarketTrader.WorkerService.Helpers
                 {
                     if (!consoleOnly)
                     {
-                        string filePath = @"C:\Users\ejpol\Desktop\MarketTrader\ErrorLog.txt";
+                        string filePath = $@"{AppDomain.CurrentDomain.BaseDirectory}ErrorLog.txt";
                         if (!File.Exists(filePath))
                             File.Create(filePath);
 

@@ -4,12 +4,13 @@
     public class Instruments
     {
         public string next { get; set; }
-        public object previous { get; set; }
+        public string previous { get; set; }
         public Instrument[] results { get; set; }
     }
 
     public class Instrument
     {
+        public int instrument_id { get; set; }
         public string id { get; set; }
         public string url { get; set; }
         public string quote { get; set; }
@@ -28,7 +29,7 @@
         public string country { get; set; }
         public string day_trade_ratio { get; set; }
         public string list_date { get; set; }
-        public object min_tick_size { get; set; }
+        public string min_tick_size { get; set; }
         public string type { get; set; }
         public string tradable_chain_id { get; set; }
         public string rhs_tradability { get; set; }

@@ -1,3 +1,4 @@
+using AutoMapper;
 using MarketTrader.WorkerService.Helpers;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Hosting;
@@ -11,11 +12,13 @@ namespace MarketTrader.WorkerService
     {
         private readonly IHostApplicationLifetime _appLifeTime;
         private readonly IMemoryCache cacheHelper;
+        private readonly IMapper mapper;
 
-        public Worker(IMemoryCache cacheHelper, IHostApplicationLifetime appLifeTime)
+        public Worker(IMemoryCache cacheHelper, IHostApplicationLifetime appLifeTime, IMapper mapper)
         {
             this.cacheHelper = cacheHelper;
             this._appLifeTime = appLifeTime;
+            this.mapper = mapper;
         }
 
         private Factory _oFactory;
@@ -24,7 +27,7 @@ namespace MarketTrader.WorkerService
             get
             {
                 if (_oFactory is null)
-                    _oFactory = new Factory(cacheHelper);
+                    _oFactory = new Factory(cacheHelper, mapper);
 
                 return _oFactory;
             }
