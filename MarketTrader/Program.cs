@@ -1,6 +1,7 @@
 using AutoMapper;
 using MarketTrader.Common.Configurations;
 using MarketTrader.Common.DataModels.Robinhood;
+using MarketTrader.Common.Helpers;
 using MarketTrader.Common.MappingProfiles;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.Managers;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using System;
 using System.Reflection;
 
 namespace MarketTrader.WorkerService
@@ -19,6 +21,12 @@ namespace MarketTrader.WorkerService
     {
         public static void Main(string[] args)
         {
+            if (MarketCalendar.IsMarketHoliday(DateTime.Today))
+            {
+                LogHelper.WriteToFile($"{DateTime.Today:yyyy-MM-dd} is a market holiday. Not running.");
+                return;
+            }
+
             CreateHostBuilder(args).Build().Run();
         }
 
