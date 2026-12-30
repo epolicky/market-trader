@@ -1,0 +1,10 @@
+﻿{
+  "profiles": {
+    "WinApp": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

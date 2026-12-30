@@ -1,0 +1,18 @@
+﻿namespace MarketTrader.WorkerService
+{
+    public class AppSettings
+    {
+        public static AppSettings Default { get; }
+
+        private AppSettings()
+        {
+        }
+
+        static AppSettings()
+        {
+            Default = new AppSettings();
+        }
+
+        //public bool IsDevelopment => Environment.GetEnvironmentVariables()["ASPNETCORE_ENVIRONMENT"]?.ToString() == "Development";
+    }
+}
