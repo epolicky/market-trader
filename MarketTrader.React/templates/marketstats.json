@@ -1,0 +1,124 @@
+{
+  "marketstats_2022_12_02": {
+    "aliases": {},
+    "mappings": {
+      "properties": {
+        "asksize": {
+          "type": "long"
+        },
+        "average_volume": {
+          "type": "long"
+        },
+        "avgpricevel": {
+          "type": "float"
+        },
+        "avgvolvel": {
+          "type": "float"
+        },
+        "bidprice": {
+          "type": "float"
+        },
+        "bidsize": {
+          "type": "long"
+        },
+        "cumpriceacceleration": {
+          "type": "float"
+        },
+        "cumpricevel": {
+          "type": "float"
+        },
+        "cumvolacc": {
+          "type": "float"
+        },
+        "cumvolaccavg": {
+          "type": "float"
+        },
+        "cumvolvel": {
+          "type": "long"
+        },
+        "eightemadiff": {
+          "type": "float"
+        },
+        "eightematwentyemadiff": {
+          "type": "float"
+        },
+        "finalgains": {
+          "type": "float"
+        },
+        "market_cap": {
+          "type": "long"
+        },
+        "novolchangecount": {
+          "type": "long"
+        },
+        "priceacceleration": {
+          "type": "float"
+        },
+        "pricepercentincreaseatopen": {
+          "type": "float"
+        },
+        "pricevel": {
+          "type": "float"
+        },
+        "rsi": {
+          "type": "float"
+        },
+        "s": {
+          "type": "long"
+        },
+        "symbol": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 256
+            }
+          }
+        },
+        "twentyemadiff": {
+          "type": "float"
+        },
+        "updated_at_date": {
+          "type": "date"
+        },
+        "updated_at_time": {
+          "type": "date"
+        },
+        "vol": {
+          "type": "long"
+        },
+        "volacc": {
+          "type": "float"
+        },
+        "volchange": {
+          "type": "long"
+        },
+        "volvel": {
+          "type": "long"
+        },
+        "vwapdiff": {
+          "type": "float"
+        }
+      }
+    },
+    "settings": {
+      "index": {
+        "routing": {
+          "allocation": {
+            "include": {
+              "_tier_preference": "data_content"
+            }
+          }
+        },
+        "number_of_shards": "1",
+        "provided_name": "marketstats_2022_12_02",
+        "creation_date": "1670021230746",
+        "number_of_replicas": "1",
+        "uuid": "T2aw_deHSMyEJGRJM5m0Vw",
+        "version": {
+          "created": "8030399"
+        }
+      }
+    }
+  }
+}
