@@ -1,3 +1,6 @@
+# Deployed copy run by the daily schedule (contains real credentials)
+/MarketTrader.Service/
+
 # Build output and IDE files
 [Bb]in/
 [Oo]bj/
