@@ -1,0 +1,23 @@
+# Separate repositories
+/MarketTrader/
+/MarketTrader.React/
+/markettrader.dejavu/
+
+# Build output and IDE files
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+*.log
+
+# Local secrets
+.env
+.env.*
+secrets.json
+*.pfx
+*.key
+*.pem
+*.backup
