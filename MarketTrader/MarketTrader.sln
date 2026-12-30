@@ -1,9 +1,19 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 16
-VisualStudioVersion = 16.0.30413.136
+# Visual Studio Version 18
+VisualStudioVersion = 18.2.11415.280 d18.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MarketTrader.WorkerService", "MarketTrader.WorkerService.csproj", "{ABF534F1-98E9-4D58-A66B-DA22AECB074F}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MarketTrader.Tests", "..\MarketTrader.Tests\MarketTrader.Tests.csproj", "{3579D0C3-4039-4B90-869B-F842F98E7220}"
+EndProject
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "MarketTrader.React", "..\MarketTrader.React\MarketTrader.React.esproj", "{FF49B40E-E578-4DB9-983A-DE79184A0E54}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MarketTrader.ElasticSearch", "..\MarketTrader.ElasticSearch\MarketTrader.ElasticSearch.csproj", "{15E8802A-77A5-455B-BB72-5D585D5DEB57}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MarketTrader.Common", "..\MarketTrader.Common\MarketTrader.Common.csproj", "{9CF061CF-4228-4ECB-AF95-A61E10F16009}"
+EndProject
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "MarketTrader.Dejavu", "..\MarketTrader.Dejavu\MarketTrader.Dejavu.esproj", "{3F096C60-DF33-4692-9555-8B680A6FFEC3}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +25,30 @@ Global
 		{ABF534F1-98E9-4D58-A66B-DA22AECB074F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ABF534F1-98E9-4D58-A66B-DA22AECB074F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{ABF534F1-98E9-4D58-A66B-DA22AECB074F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3579D0C3-4039-4B90-869B-F842F98E7220}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3579D0C3-4039-4B90-869B-F842F98E7220}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3579D0C3-4039-4B90-869B-F842F98E7220}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3579D0C3-4039-4B90-869B-F842F98E7220}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FF49B40E-E578-4DB9-983A-DE79184A0E54}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{15E8802A-77A5-455B-BB72-5D585D5DEB57}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15E8802A-77A5-455B-BB72-5D585D5DEB57}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15E8802A-77A5-455B-BB72-5D585D5DEB57}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15E8802A-77A5-455B-BB72-5D585D5DEB57}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9CF061CF-4228-4ECB-AF95-A61E10F16009}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9CF061CF-4228-4ECB-AF95-A61E10F16009}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9CF061CF-4228-4ECB-AF95-A61E10F16009}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9CF061CF-4228-4ECB-AF95-A61E10F16009}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F096C60-DF33-4692-9555-8B680A6FFEC3}.Release|Any CPU.Deploy.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

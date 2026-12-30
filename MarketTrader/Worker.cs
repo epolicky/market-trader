@@ -1,68 +1,49 @@
-using AutoMapper;
-using MarketTrader.WorkerService.Helpers;
-using Microsoft.Extensions.Caching.Memory;
+using MarketTrader.Common.Helpers;
+using MarketTrader.WorkerService.Managers;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MarketTrader.WorkerService
+namespace MarketTrader.WorkerService;
+
+public class Worker(IServiceProvider services, IHostApplicationLifetime appLifeTime) : BackgroundService
 {
-    public class Worker : BackgroundService
+    private static void OnStopping()
     {
-        private readonly IHostApplicationLifetime _appLifeTime;
-        private readonly IMemoryCache cacheHelper;
-        private readonly IMapper mapper;
+        LogHelper.WriteToFile("Stopping");
+    }
 
-        public Worker(IMemoryCache cacheHelper, IHostApplicationLifetime appLifeTime, IMapper mapper)
-        {
-            this.cacheHelper = cacheHelper;
-            this._appLifeTime = appLifeTime;
-            this.mapper = mapper;
-        }
+    private static void OnStopped()
+    {
+        LogHelper.WriteToFile("Stopped");
+    }
 
-        private Factory _oFactory;
-        private Factory oFactory
+    private static void OnStarted()
+    {
+        LogHelper.WriteToFile("Started");
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+    {
+        appLifeTime.ApplicationStopping.Register(OnStopping);
+        appLifeTime.ApplicationStopped.Register(OnStopped);
+        appLifeTime.ApplicationStarted.Register(OnStarted);
+
+        await Task.Run(async () =>
         {
-            get
+            try
             {
-                if (_oFactory is null)
-                    _oFactory = new Factory(cacheHelper, mapper);
+                using var scope = services.CreateScope();
+                var scopedProcessingService = scope.ServiceProvider.GetRequiredService<WorkerManager>();
 
-                return _oFactory;
+                await scopedProcessingService.Run(cancellationToken);
             }
-        }
-
-        private void OnStopping()
-        {
-            LogHelper.WriteToFile($"Stopping");
-        }
-        private void OnStopped()
-        {
-            LogHelper.WriteToFile($"Stopped");
-        }
-        private void OnStarted()
-        {
-            LogHelper.WriteToFile($"Started");
-        }
-
-        protected async override Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            _appLifeTime.ApplicationStopping.Register(OnStopping);
-            _appLifeTime.ApplicationStopped.Register(OnStopped);
-            _appLifeTime.ApplicationStarted.Register(OnStarted);
-
-            await Task.Run(async () =>
+            catch (Exception ex)
             {
-                try
-                {
-                    await oFactory.oWorkerManager.Run(stoppingToken);
-                }
-                catch (Exception ex)
-                {
-                    LogHelper.WriteToFile($"Service broke - {ex.ToString()}");
-                }
-            });
-        }
+                LogHelper.WriteToFile($"Service broke - {ex}");
+            }
+        }, cancellationToken);
     }
 }

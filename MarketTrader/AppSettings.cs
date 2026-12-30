@@ -1,12 +1,10 @@
-﻿using System;
-
-namespace MarketTrader.WorkerService
+﻿namespace MarketTrader.WorkerService
 {
     public class AppSettings
     {
         public static AppSettings Default { get; }
 
-        protected AppSettings()
+        private AppSettings()
         {
         }
 
@@ -15,7 +13,6 @@ namespace MarketTrader.WorkerService
             Default = new AppSettings();
         }
 
-        public bool IsDevelopment =>
-            Environment.GetEnvironmentVariables()["ASPNETCORE_ENVIRONMENT"]?.ToString() == "Development";
+        //public bool IsDevelopment => Environment.GetEnvironmentVariables()["ASPNETCORE_ENVIRONMENT"]?.ToString() == "Development";
     }
 }

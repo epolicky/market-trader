@@ -2,26 +2,20 @@
 
 namespace MarketTrader.WorkerService.DataModels
 {
-    public class FixedSizedQueue<T> : ConcurrentQueue<T>
+    public class FixedSizedQueue<T>(int size) : ConcurrentQueue<T>
     {
-        private readonly object syncObject = new object();
+        private readonly object _syncObject = new object();
 
-        public int Size { get; private set; }
-
-        public FixedSizedQueue(int size)
-        {
-            Size = size;
-        }
+        private int Size { get; } = size;
 
         public new void Enqueue(T obj)
         {
             base.Enqueue(obj);
-            lock (syncObject)
+            lock (_syncObject)
             {
-                while (base.Count > Size)
+                while (Count > Size)
                 {
-                    T outObj;
-                    base.TryDequeue(out outObj);
+                    TryDequeue(out _);
                 }
             }
         }

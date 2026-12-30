@@ -1,60 +1,71 @@
-﻿using MarketTrader.WorkerService.DataModels;
-using MarketTrader.WorkerService.DataModels.Robinhood;
-using MarketTrader.WorkerService.Helpers;
-using MarketTrader.WorkerService.Helpers.Sandhills.Telematics.API.Helpers;
-using Microsoft.Extensions.Caching.Memory;
+﻿using AutoMapper;
+using MarketTrader.Common.DataModels.MarketTrader;
+using MarketTrader.Common.Helpers;
+using MarketTrader.Common.Services;
+using MarketTrader.WorkerService.DataModels;
+using MarketTrader.WorkerService.Services;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MarketTrader.WorkerService.Managers
+namespace MarketTrader.WorkerService.Managers;
+
+public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
+    IMapper mapper,
+    RobinhoodService robinhoodService,
+    PostgresService postgresService)
 {
-    public class WorkerManager
+    public async Task Run(CancellationToken cancellationToken)
     {
-        private readonly IMemoryCache cacheHelper;
-        private Factory oFactory;
-        public WorkerManager(Factory factory, IMemoryCache cacheHelper)
+        while (!cancellationToken.IsCancellationRequested)
+            await ActiveStockMarket(cancellationToken);
+    }
+
+    public async Task ActiveStockMarket(CancellationToken cancellationToken)
+    {
+        //var isRunning = DateTime.Now.TimeOfDay > new TimeSpan(8, 0, 0) && DateTime.Now.TimeOfDay < new TimeSpan(15, 0, 0);
+        //
+        //if (isRunning)
+        //{
+        var dictStockInfo = new Dictionary<string, DailyStockInfo>();
+        var blackList = new HashSet<string>();
+
+        //var token = await RetryHelper.ExecuteAsync(robinhoodService.GetTokenAsync, 5000);
+
+        //if (string.IsNullOrWhiteSpace(token?.AccessToken))
+        //    throw new Exception("GetToken failed.");
+
+        var instruments = await robinhoodDataManager.GetAllInstrumentsAsync(cancellationToken);
+
+        //await postgresService.BulkInsert<Instrument>(instruments, "instrument", cancellationToken);
+        var indicators = new List<Indicator>();//await postgresService.GetIndicators();
+
+        if (instruments.Count == 0)
         {
-            this.oFactory = factory;
-            this.cacheHelper = cacheHelper;
+            LogHelper.WriteToFile("Didn't return any instruments.");
+            return;
         }
 
-        public async Task Run(CancellationToken stoppingToken)
+        while (!cancellationToken.IsCancellationRequested)
         {
-            var dictStockInfo = new Dictionary<string, DailyStockInfo>();
-            var blackList = new HashSet<string>();
+            LogHelper.WriteToFile(DateTime.Now.ToString("HH:mm:ss"), true);
 
-            //Get an auth token
-            Token token = RetryHelper.Execute(() => oFactory.oRobinhoodData.GetToken(), 5000, 3);
+            if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0))
+                await robinhoodDataManager.StartTrading("", instruments, indicators, dictStockInfo, blackList, cancellationToken);//token.AccessToken
 
-            if (!string.IsNullOrWhiteSpace(token?.access_token))
-            {
-                List<DataModels.Robinhood.Instrument> instruments = oFactory.oRobinhoodDataManager.GetAllInstruments(token.access_token);
-                //PostgreSQLHelper.BulkInsert(instruments, "Instrument");
-                PostgreSQLHelper.BulkUpdate(instruments, "instrument", "symbol");
+            if (DateTime.Now.TimeOfDay > new TimeSpan(14, 55, 0))
+                break;
 
-                if (instruments.Any())
-                {
-                    while (!stoppingToken.IsCancellationRequested)
-                    {
-                        LogHelper.WriteToFile(DateTime.Now.ToString("HH:mm:ss"), true);
 
-                        if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0) && DateTime.Now.TimeOfDay < new TimeSpan(15, 0, 0))
-                        {
-                            oFactory.oRobinhoodDataManager.StartTrading(token.access_token, instruments, ref dictStockInfo, ref blackList);
-                            //oFactory.oYahooFinanceDataManager.HistoricalTest(token.access_token, stocks);
-                            //oFactory.oRobinhoodDataManager.HistoricalTest(token.access_token, instruments);
-                        }
-
-                        await Task.Delay(24000, stoppingToken);
-                    }
-                }
-                else
-                    LogHelper.WriteToFile($"Didn't return any instruments.");
-
-            }
+            await Task.Delay(TimeSpan.FromSeconds(60), cancellationToken);
         }
+
+        Environment.Exit(0);
+        //string backfillIndicatorsQuery = $"SELECT * FROM backfill_indicators(date('{DateTime.Today:yyyy-MM-dd}'), date('{DateTime.Today:yyyy-MM-dd}'))";
+        //postgresService.Execute(backfillIndicatorsQuery);
+        //}
+        //else
+        //    await Task.Delay(300000, cancellationToken); //Wait 5 minutes
     }
 }
