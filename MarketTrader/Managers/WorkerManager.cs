@@ -54,7 +54,7 @@ public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
             if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0))
                 await robinhoodDataManager.StartTrading("", instruments, indicators, dictStockInfo, blackList, cancellationToken);//token.AccessToken
 
-            if (DateTime.Now.TimeOfDay > new TimeSpan(14, 55, 0))
+            if (DateTime.Now.TimeOfDay > MarketCalendar.GetStopTime(DateTime.Today))
                 break;
 
 
