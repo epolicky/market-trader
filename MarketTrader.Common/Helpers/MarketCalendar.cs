@@ -1,12 +1,32 @@
 namespace MarketTrader.Common.Helpers
 {
     /// <summary>
-    /// Works out the regular NYSE holidays by rule, so no yearly list is needed.
-    /// Unscheduled closures and early-close days are not covered.
+    /// Works out the regular NYSE holidays and early-close days by rule, so no yearly list is needed.
+    /// Unscheduled closures are not covered.
     /// </summary>
     public static class MarketCalendar
     {
+        // Five minutes before the close, in Central time (3:00 PM normally, noon on early-close days).
+        private static readonly TimeSpan RegularStopTime = new(14, 55, 0);
+        private static readonly TimeSpan EarlyStopTime = new(11, 55, 0);
+
         public static bool IsMarketHoliday(DateTime date) => GetHolidays(date.Year).Contains(date.Date);
+
+        /// <summary>
+        /// The day after Thanksgiving, plus July 3 and December 24 when they are trading days.
+        /// </summary>
+        public static bool IsEarlyClose(DateTime date)
+        {
+            var day = date.Date;
+            var isCandidate = day == NthWeekday(day.Year, 11, DayOfWeek.Thursday, 4).AddDays(1) ||
+                              day is { Month: 7, Day: 3 } or { Month: 12, Day: 24 };
+
+            return isCandidate &&
+                   day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) &&
+                   !IsMarketHoliday(day);
+        }
+
+        public static TimeSpan GetStopTime(DateTime date) => IsEarlyClose(date) ? EarlyStopTime : RegularStopTime;
 
         public static IReadOnlyList<DateTime> GetHolidays(int year)
         {
