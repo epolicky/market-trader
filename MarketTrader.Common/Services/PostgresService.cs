@@ -115,6 +115,7 @@ public class PostgresService
             "String" => NpgsqlTypes.NpgsqlDbType.Varchar,
             "Boolean" => NpgsqlTypes.NpgsqlDbType.Boolean,
             "Single" => NpgsqlTypes.NpgsqlDbType.Numeric,
+            "Decimal" => NpgsqlTypes.NpgsqlDbType.Numeric,
             "Double" => NpgsqlTypes.NpgsqlDbType.Double,
             "Int32" => NpgsqlTypes.NpgsqlDbType.Integer,
             "DateTime" => NpgsqlTypes.NpgsqlDbType.TimestampTz,

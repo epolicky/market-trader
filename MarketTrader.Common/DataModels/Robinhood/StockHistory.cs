@@ -7,21 +7,21 @@ namespace MarketTrader.Common.DataModels.Robinhood
         [JsonPropertyName("symbol")]
         public required string Symbol { get; set; }
         [JsonPropertyName("open")]
-        public float? Open { get; set; }
+        public decimal? Open { get; set; }
         [JsonPropertyName("high")]
-        public float? High { get; set; }
+        public decimal? High { get; set; }
         [JsonPropertyName("low")]
-        public float? Low { get; set; }
+        public decimal? Low { get; set; }
         [JsonPropertyName("volume")]
-        public float Volume { get; set; }
+        public decimal Volume { get; set; }
         //[JsonPropertyName("average_volume_2_weeks")]
         //public double? average_volume_2_weeks { get; set; }
         [JsonPropertyName("average_volume")]
         public double? AverageVolume { get; set; }
         [JsonPropertyName("high_52_weeks")]
-        public float? High52Weeks { get; set; }
+        public decimal? High52Weeks { get; set; }
         [JsonPropertyName("low_52_weeks")]
-        public float? Low52Weeks { get; set; }
+        public decimal? Low52Weeks { get; set; }
         [JsonPropertyName("market_cap")]
         public double? MarketCap { get; set; }
         //[JsonPropertyName("pb_ratio")]
@@ -39,19 +39,19 @@ namespace MarketTrader.Common.DataModels.Robinhood
         //[JsonPropertyName("num_employees")]
         //public int? num_employees { get; set; }
         [JsonPropertyName("ask_price")]
-        public float AskPrice { get; set; }
+        public decimal AskPrice { get; set; }
         [JsonPropertyName("ask_size")]
         public int AskSize { get; set; }
         [JsonPropertyName("bid_price")]
-        public float BidPrice { get; set; }
+        public decimal BidPrice { get; set; }
         [JsonPropertyName("bid_size")]
         public int BidSize { get; set; }
         [JsonPropertyName("last_trade_price")]
-        public float LastTradePrice { get; set; }
+        public decimal LastTradePrice { get; set; }
         [JsonPropertyName("last_extended_hours_trade_price")]
-        public float? LastExtendedHoursTradePrice { get; set; }
+        public decimal? LastExtendedHoursTradePrice { get; set; }
         [JsonPropertyName("previous_close")]
-        public float PreviousClose { get; set; }
+        public decimal PreviousClose { get; set; }
         //[JsonPropertyName("adjusted_previous_close")]
         //public float AdjustedPreviousClose { get; set; }
         [JsonPropertyName("updated_at")]

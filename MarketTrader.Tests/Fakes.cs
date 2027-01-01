@@ -90,6 +90,10 @@ public sealed class FakeClock(DateTime start) : TimeProvider
         lock (_lock) return _now;
     }
 
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => GetUtcNow().Ticks;
+
     public void Set(DateTime now)
     {
         lock (_lock) _now = new DateTimeOffset(now, TimeSpan.Zero);
@@ -131,12 +135,12 @@ public static class Json
         string tradability = "tradable", string type = "stock") =>
         new { url = UrlOf(symbol), state, tradeable, tradability, symbol, type };
 
-    public static object Fundamental(string symbol, string averageVolume = "500000.000000") => new
+    public static object Fundamental(string symbol, string averageVolume = "500000.000000", string volume = "123456.000000") => new
     {
         open = "10.500000",
         high = "11.250000",
         low = "10.100000",
-        volume = "123456.000000",
+        volume,
         average_volume = averageVolume,
         high_52_weeks = "20.000000",
         low_52_weeks = "5.000000",
@@ -147,13 +151,13 @@ public static class Json
         industry = "Banks"
     };
 
-    public static object Quote(string symbol, string updatedAt = "2026-12-15T15:00:00Z") => new
+    public static object Quote(string symbol, string updatedAt = "2026-12-15T15:00:00Z", string lastTradePrice = "11.010000") => new
     {
         ask_price = "11.020000",
         ask_size = 300,
         bid_price = "11.000000",
         bid_size = 200,
-        last_trade_price = "11.010000",
+        last_trade_price = lastTradePrice,
         last_extended_hours_trade_price = (string)null,
         previous_close = "10.000000",
         adjusted_previous_close = "10.000000",

@@ -17,6 +17,7 @@ public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
     TimeProvider timeProvider)
 {
     private static readonly TimeSpan MarketOpen = new(8, 30, 0);
+    private static readonly TimeSpan RoundInterval = TimeSpan.FromMinutes(1);
 
     private DateTime Now => timeProvider.GetLocalNow().DateTime;
 
@@ -36,6 +37,9 @@ public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
         var blackList = new HashSet<string>();
         var instruments = new List<Instrument>();
         var indicators = new List<Indicator>();//await postgresService.GetIndicators();
+
+        var start = timeProvider.GetTimestamp();
+        var round = 0L;
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -62,7 +66,15 @@ public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
             if (Now.TimeOfDay > MarketCalendar.GetStopTime(Now.Date))
                 break;
 
-            await Task.Delay(TimeSpan.FromSeconds(60), timeProvider, cancellationToken);
+            // Rounds start on a fixed one-minute schedule, however long each one takes.
+            // After a round that runs over, the next starts right away and then rejoins the schedule.
+            round++;
+            var untilNext = round * RoundInterval - timeProvider.GetElapsedTime(start);
+
+            if (untilNext > TimeSpan.Zero)
+                await Task.Delay(untilNext, timeProvider, cancellationToken);
+            else
+                round = (long)(timeProvider.GetElapsedTime(start) / RoundInterval);
         }
     }
 }

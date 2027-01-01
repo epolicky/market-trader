@@ -14,7 +14,7 @@ namespace MarketTrader.Common.Mappers
             Open = details.Open,
             High = details.High,
             Low = details.Low,
-            Volume = (float)details.Volume,
+            Volume = details.Volume,
             AverageVolume = details.AverageVolume,
             High52Weeks = details.High52Weeks,
             Low52Weeks = details.Low52Weeks,

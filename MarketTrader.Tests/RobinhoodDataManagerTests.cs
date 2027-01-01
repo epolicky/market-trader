@@ -85,22 +85,36 @@ public class RobinhoodDataManagerTests
         var row = rows.Single();
         Assert.That(table, Is.EqualTo("stock_history"));
         Assert.That(row.Symbol, Is.EqualTo("AAA"));
-        Assert.That(row.Open, Is.EqualTo(10.5f));
-        Assert.That(row.High, Is.EqualTo(11.25f));
-        Assert.That(row.Low, Is.EqualTo(10.1f));
-        Assert.That(row.Volume, Is.EqualTo(123456f));
+        Assert.That(row.Open, Is.EqualTo(10.5m));
+        Assert.That(row.High, Is.EqualTo(11.25m));
+        Assert.That(row.Low, Is.EqualTo(10.1m));
+        Assert.That(row.Volume, Is.EqualTo(123456m));
         Assert.That(row.AverageVolume, Is.EqualTo(500000));
-        Assert.That(row.High52Weeks, Is.EqualTo(20f));
-        Assert.That(row.Low52Weeks, Is.EqualTo(5f));
+        Assert.That(row.High52Weeks, Is.EqualTo(20m));
+        Assert.That(row.Low52Weeks, Is.EqualTo(5m));
         Assert.That(row.MarketCap, Is.EqualTo(1.5e9));
-        Assert.That(row.AskPrice, Is.EqualTo(11.02f));
+        Assert.That(row.AskPrice, Is.EqualTo(11.02m));
         Assert.That(row.AskSize, Is.EqualTo(300));
-        Assert.That(row.BidPrice, Is.EqualTo(11f));
+        Assert.That(row.BidPrice, Is.EqualTo(11m));
         Assert.That(row.BidSize, Is.EqualTo(200));
-        Assert.That(row.LastTradePrice, Is.EqualTo(11.01f));
+        Assert.That(row.LastTradePrice, Is.EqualTo(11.01m));
         Assert.That(row.LastExtendedHoursTradePrice, Is.Null);
-        Assert.That(row.PreviousClose, Is.EqualTo(10f));
+        Assert.That(row.PreviousClose, Is.EqualTo(10m));
         Assert.That(row.UpdatedAt, Is.EqualTo(new DateTime(2026, 12, 15, 15, 0, 0)));
+    }
+
+    [Test]
+    public async Task Large_numbers_are_saved_exactly()
+    {
+        AddStock("AAA");
+        _fundamentals["AAA"] = Json.Fundamental("AAA", volume: "123456789.000000");
+        _quotes["AAA"] = Json.Quote("AAA", lastTradePrice: "754321.250000");
+
+        await Trade("AAA");
+
+        var row = _database.Saves.Single().Rows.Single();
+        Assert.That(row.Volume, Is.EqualTo(123456789m));
+        Assert.That(row.LastTradePrice, Is.EqualTo(754321.25m));
     }
 
     // Saving builds its column list from these names, so a renamed property would stop every save.

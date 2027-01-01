@@ -13,27 +13,27 @@ public class StockDetail
     [JsonPropertyName("symbol")]
     public string? Symbol { get; set; }
     [JsonPropertyName("open")]
-    public float? Open { get; set; }
+    public decimal? Open { get; set; }
     [JsonPropertyName("high")]
-    public float? High { get; set; }
+    public decimal? High { get; set; }
     [JsonPropertyName("low")]
-    public float? Low { get; set; }
+    public decimal? Low { get; set; }
     [JsonPropertyName("volume")]
-    public double Volume { get; set; }
+    public decimal Volume { get; set; }
     [JsonPropertyName("average_volume_2_weeks")]
     public double? AverageVolume2Weeks { get; set; }
     [JsonPropertyName("average_volume")]
     public double? AverageVolume { get; set; }
     [JsonPropertyName("high_52_weeks")]
-    public float? High52Weeks { get; set; }
+    public decimal? High52Weeks { get; set; }
     [JsonPropertyName("low_52_weeks")]
-    public float? Low52Weeks { get; set; }
+    public decimal? Low52Weeks { get; set; }
     [JsonPropertyName("market_cap")]
     public double? MarketCap { get; set; }
     [JsonPropertyName("pb_ratio")]
-    public float? PbRatio { get; set; }
+    public decimal? PbRatio { get; set; }
     [JsonPropertyName("pe_ratio")]
-    public float? PeRatio { get; set; }
+    public decimal? PeRatio { get; set; }
     [JsonPropertyName("shares_outstanding")]
     public double? SharesOutstanding { get; set; }
     [JsonPropertyName("instrument")]

@@ -189,6 +189,13 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                 if (x.Indicators == null)
                     continue;
 
+                //The calculations below don't need exact amounts
+                var volume = (float)x.StockDetails.Volume;
+                var open = (float?)x.StockDetails.Open;
+                var previousClose = (float)x.StockDetails.PreviousClose;
+                var bidPrice = (float)x.StockDetails.BidPrice;
+                var askPrice = (float)x.StockDetails.AskPrice;
+
                 //price calculations
                 //var priceChange = x.StockDetails.bid_price - dictStockInfo[x.Stock.symbol].PrevPrice;
                 //var priceVelocity = priceChange / secondsElapsed;
@@ -211,7 +218,7 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                 //var cumPriceAcceleration = cumPriceChangeOverAvgChange / secondsElapsed;
 
                 //volume calculations
-                var volumeChange = x.StockDetails.Volume - stockInfo.PrevVolume;
+                var volumeChange = volume - stockInfo.PrevVolume;
                 var volumeVelocity = volumeChange / (float)secondsElapsed;
                 var volumeChangedOverAvg = volumeVelocity / x.Indicators.FiveAvgVolVel;
 
@@ -226,17 +233,17 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                 var cumVolumeAcceleration = cumVolumeChangeOverAvgChange / (float)secondsElapsed;
 
                 //Calcuate PricePercentIncreaseAtOpen
-                var pricePercentIncreaseAtOpen = x.StockDetails.Open == 0
+                var pricePercentIncreaseAtOpen = open == 0
                     ? 0
-                    : (1 - (x.StockDetails.PreviousClose / x.StockDetails.Open)) * 100;
+                    : (1 - (previousClose / open)) * 100;
 
                 //Calculate VWAP
-                stockInfo.PvQueue.Enqueue(x.StockDetails.BidPrice * volumeChange);
-                var vwap = x.StockDetails.Volume == 0 ? 0 : stockInfo.PvQueue.Sum() / x.StockDetails.Volume;
-                var vwapDiff = vwap == 0 ? 0 : (x.StockDetails.BidPrice - vwap) / vwap;
+                stockInfo.PvQueue.Enqueue(bidPrice * volumeChange);
+                var vwap = volume == 0 ? 0 : stockInfo.PvQueue.Sum() / volume;
+                var vwapDiff = vwap == 0 ? 0 : (bidPrice - vwap) / vwap;
 
                 //Calculate RSI
-                var dayPriceChange = x.StockDetails.BidPrice - x.StockDetails.PreviousClose;
+                var dayPriceChange = bidPrice - previousClose;
                 var fourteenAvgGain = (x.Indicators.FourteenAvgGain * 13 + dayPriceChange) / 14;
                 var fourteenAvgLoss = (x.Indicators.FourteenAvgLoss * 13 + dayPriceChange) / 14;
                 var rsi = fourteenAvgLoss == 0
@@ -245,16 +252,16 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
 
                 //Calculate Eight EMA
                 var multiplier = (2 / (8 + 1));
-                var eightEma = x.StockDetails.BidPrice * multiplier + x.Indicators.EightEma * (1 - multiplier);
+                var eightEma = bidPrice * multiplier + x.Indicators.EightEma * (1 - multiplier);
 
                 var eightEmaDiff = eightEma == 0
                 ? 0
-                : (x.StockDetails.BidPrice - eightEma) / eightEma;
+                : (bidPrice - eightEma) / eightEma;
 
                 if (stockInfo.BuyPrice > 0 &&
-                    (stockInfo.BuyPrice > x.StockDetails.AskPrice * (float)1.02 &&
+                    (stockInfo.BuyPrice > askPrice * (float)1.02 &&
                      stockInfo.GracePeriod > _marketTraderConfiguration.GracePeriod ||
-                     x.StockDetails.AskPrice > stockInfo.BuyPrice * (float)1.05))
+                     askPrice > stockInfo.BuyPrice * (float)1.05))
                 {
                     // //Sell
                     // //double sellPrice = Math.Round(x.StockDetails.ask_price - (x.StockDetails.ask_price * .0025), 2, MidpointRounding.AwayFromZero);
@@ -288,7 +295,7 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                         vwapDiff > (float).15)
                     {
                         //Buy
-                        stockInfo.BuyPrice = Math.Round(x.StockDetails.BidPrice * (float)1.05, 2,
+                        stockInfo.BuyPrice = Math.Round(bidPrice * (float)1.05, 2,
                             MidpointRounding.AwayFromZero);
                         stockInfo.BuyDate = DateTime.Now;
                         stockInfo.BuyQuantity =
@@ -311,7 +318,7 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                         //    $"Volume Change {volumeChange} | Price Velocity {priceVelocity} | Cumulative Price Velocity {cumPriceVelocity} | Cumulative Volume Changed Over Average {cumVolumeChangedOverAvg} | " +
                         //    $"Cumulative Volume Acceleration {cumVolumeAcceleration} | Price Acceleration {priceAcceleration}  | Cumulative Price Acceleration {cumPriceAcceleration}");
                         LogHelper.WriteToFile(
-                            $"{x.Stock.Symbol} | {stockInfo.BuyPrice} | {x.StockDetails.BidPrice} | {x.StockDetails.AskPrice} | {stockInfo.BuyDate}");
+                            $"{x.Stock.Symbol} | {stockInfo.BuyPrice} | {bidPrice} | {askPrice} | {stockInfo.BuyDate}");
                     }
 
                     if (stockInfo.BuyPrice > 0)
@@ -319,8 +326,8 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                 }
 
                 //Track previous
-                stockInfo.PrevPrice = x.StockDetails.BidPrice;
-                stockInfo.PrevVolume = x.StockDetails.Volume;
+                stockInfo.PrevPrice = bidPrice;
+                stockInfo.PrevVolume = volume;
                 //stockInfo.PrevPriceChangedOverAvg = priceChangedOverAvg;
                 //stockInfo.PrevCumPriceChangedOverAvg = cumPriceChangedOverAvg;
                 stockInfo.PrevCumVolumeChangedOverAvg = cumVolumeChangedOverAvg;
