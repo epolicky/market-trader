@@ -14,9 +14,6 @@ namespace MarketTrader.Common.Helpers
                 if (!consoleOnly)
                 {
                     var filePath = $@"{AppDomain.CurrentDomain.BaseDirectory}ErrorLog.txt";
-                    if (!File.Exists(filePath))
-                        File.Create(filePath);
-
                     using var file = new StreamWriter(filePath, true);
                     file.WriteLine(message);
                 }

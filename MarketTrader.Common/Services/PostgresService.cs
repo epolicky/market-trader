@@ -49,7 +49,8 @@ public class PostgresService
     //    cmd.ExecuteNonQuery();
     //}
 
-    public async Task BulkInsert<T>(List<T> entities,
+    // Virtual so the unit tests can replace it and never need a database.
+    public virtual async Task BulkInsert<T>(List<T> entities,
         string tableName,
         CancellationToken cancellationToken)
     {
