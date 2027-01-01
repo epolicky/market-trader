@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using MarketTrader.Common.DataModels.MarketTrader;
+﻿using MarketTrader.Common.DataModels.MarketTrader;
 using MarketTrader.Common.Helpers;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.DataModels;
@@ -12,7 +11,6 @@ using System.Threading.Tasks;
 namespace MarketTrader.WorkerService.Managers;
 
 public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
-    IMapper mapper,
     RobinhoodService robinhoodService,
     PostgresService postgresService)
 {

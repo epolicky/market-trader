@@ -1,8 +1,6 @@
-using AutoMapper;
 using MarketTrader.Common.Configurations;
 using MarketTrader.Common.DataModels.Robinhood;
 using MarketTrader.Common.Helpers;
-using MarketTrader.Common.MappingProfiles;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.Managers;
 using MarketTrader.WorkerService.Services;
@@ -55,12 +53,6 @@ namespace MarketTrader.WorkerService
                     {
                         return dataSourceBuilder.Build();
                     });
-
-                    services.AddSingleton(new MapperConfiguration(mc =>
-                    {
-                        mc.AddProfile<StockHistoryMappingProfile>();
-                        mc.AddProfile<MarketStatsMappingProfile>();
-                    }).CreateMapper());
 
                     services.AddTransient<WorkerManager>();
                     services.AddTransient<RobinhoodDataManager>();

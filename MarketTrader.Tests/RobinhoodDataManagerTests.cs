@@ -1,10 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AutoMapper;
 using MarketTrader.Common.Configurations;
 using MarketTrader.Common.DataModels.Robinhood;
-using MarketTrader.Common.MappingProfiles;
 using MarketTrader.WorkerService.DataModels;
 using MarketTrader.WorkerService.Managers;
 using Microsoft.Extensions.Caching.Memory;
@@ -24,7 +22,6 @@ public class RobinhoodDataManagerTests
     private FakeDatabase _database;
     private FakeRobinhood _robinhood;
     private RobinhoodDataManager _manager;
-    private IMapper _mapper;
 
     [SetUp]
     public void SetUp()
@@ -38,8 +35,7 @@ public class RobinhoodDataManagerTests
         _cache = new MemoryCache(new MemoryCacheOptions());
         _database = new FakeDatabase();
         _robinhood = new FakeRobinhood(Respond);
-        _mapper = new MapperConfiguration(x => x.AddProfile<StockHistoryMappingProfile>()).CreateMapper();
-        _manager = new RobinhoodDataManager(_robinhood.CreateService(), _cache, _mapper,
+        _manager = new RobinhoodDataManager(_robinhood.CreateService(), _cache,
             Options.Create(new MarketTraderConfiguration()), _database);
     }
 
@@ -220,7 +216,7 @@ public class RobinhoodDataManagerTests
     [Test]
     public async Task The_worker_returns_when_there_are_no_stocks()
     {
-        var worker = new WorkerManager(_manager, _mapper, _robinhood.CreateService(), _database);
+        var worker = new WorkerManager(_manager, _robinhood.CreateService(), _database);
 
         await worker.ActiveStockMarket(default);
 

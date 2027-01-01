@@ -1,8 +1,8 @@
-﻿using AutoMapper;
-using MarketTrader.Common.Configurations;
+﻿using MarketTrader.Common.Configurations;
 using MarketTrader.Common.DataModels.MarketTrader;
 using MarketTrader.Common.DataModels.Robinhood;
 using MarketTrader.Common.Helpers;
+using MarketTrader.Common.Mappers;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.DataModels;
 using MarketTrader.WorkerService.Helpers.MarketTrader.WorkerService.Helpers;
@@ -20,7 +20,6 @@ namespace MarketTrader.WorkerService.Managers;
 
 public class RobinhoodDataManager(RobinhoodService robinhoodService,
     IMemoryCache cacheHelper,
-    IMapper mapper,
     IOptions<MarketTraderConfiguration> marketTraderConfiguration,
     PostgresService postgresService)
 {
@@ -116,8 +115,7 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
                 !quotesLookup.TryGetValue(instrument.Symbol, out var quote))
                 continue;
 
-            var stockHistory = mapper.Map<StockHistory>(fundamental);
-            mapper.Map(quote, stockHistory);
+            var stockHistory = StockHistoryMapper.ToStockHistory(fundamental, quote);
             //indicatorsLookup.TryGetValue(instrument.Symbol, out var indicator);
 
             stocksWithDetails.Add((instrument, stockHistory, null));//indicator
