@@ -9,6 +9,7 @@ using MarketTrader.WorkerService.Helpers.MarketTrader.WorkerService.Helpers;
 using MarketTrader.WorkerService.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -21,69 +22,69 @@ namespace MarketTrader.WorkerService.Managers;
 public class RobinhoodDataManager(RobinhoodService robinhoodService,
     IMemoryCache cacheHelper,
     IOptions<MarketTraderConfiguration> marketTraderConfiguration,
-    PostgresService postgresService)
+    PostgresService postgresService,
+    TimeProvider timeProvider)
 {
+    private const int MinAverageVolume = 176000;
+    private const int MaxUnsavedRows = 500000; // about two and a half hours of rounds
+    private static readonly TimeSpan MissingStockRetryInterval = TimeSpan.FromMinutes(15);
+
     private readonly MarketTraderConfiguration _marketTraderConfiguration = marketTraderConfiguration.Value;
+    private readonly Dictionary<string, DateTimeOffset> _retryMissingAt = [];
+    private List<StockHistory> _unsavedRows = [];
 
     public async Task<List<Instrument>> GetAllInstrumentsAsync(CancellationToken cancellationToken)
     {
         const string cacheKey = "GetAllInstruments";
 
-        return await cacheHelper.GetOrCreateAsync(cacheKey, async x =>
-        {
-            x.SlidingExpiration = TimeSpan.FromDays(1);
+        if (cacheHelper.TryGetValue(cacheKey, out List<Instrument> cached))
+            return cached;
 
-            var instruments = await robinhoodService.GetInstrumentsAsync(cancellationToken);
-            return instruments.Where(y =>
-                y.Tradeable &&
-                y.State == "active" &&
-                y.Tradability == "tradable" &&
-                y.Type != "etp" &&
-                !string.IsNullOrWhiteSpace(y.Symbol)).ToList();
-        });
+        var all = await robinhoodService.GetInstrumentsAsync(cancellationToken);
+        var instruments = all.Where(y =>
+            y.Tradeable &&
+            y.State == "active" &&
+            y.Tradability == "tradable" &&
+            y.Type != "etp" &&
+            !string.IsNullOrWhiteSpace(y.Symbol)).ToList();
+
+        // Don't remember an empty list, or the whole day would be skipped.
+        if (instruments.Count > 0)
+            cacheHelper.Set(cacheKey, instruments, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromDays(1) });
+
+        return instruments;
     }
 
-    private async Task<List<StockDetail>> GetAllFundamentalsAsync(string token,
+    /// <summary>
+    /// Requests the symbols 100 at a time. If some requests keep failing, returns what the others gave,
+    /// along with the symbols that got no answer.
+    /// </summary>
+    private async Task<(List<T> Items, HashSet<string> Unanswered)> GetInPagesAsync<T>(string description,
         List<string> symbols,
-        CancellationToken cancellationToken)
-    {
-        const int pageSize = 100;
-        const int minAverageVolume = 176000;
-
-        var chunks = symbols.Chunk(pageSize);
-
-        var tasks = chunks.Select(async chunk =>
-        {
-            return await RetryHelper.ExecuteAsync(async () =>
-            {
-                var result = await robinhoodService.GetStockDetailsAsync(token, [.. chunk], cancellationToken);
-                return result.Where(y => y.AverageVolume.HasValue && y.AverageVolume > minAverageVolume);
-            }, 5000, cancellationToken);
-        });
-
-        var results = await Task.WhenAll(tasks);
-        return [.. results.SelectMany(x => x)];
-    }
-
-    private async Task<List<Quote>> GetAllQuotesAsync(string token,
-        List<string> symbols,
+        Func<List<string>, Task<IEnumerable<T>>> request,
         CancellationToken cancellationToken)
     {
         const int pageSize = 100;
 
-        var chunks = symbols.Chunk(pageSize);
-
-        var tasks = chunks.Select(async chunk =>
+        var results = await Task.WhenAll(symbols.Chunk(pageSize).Select(async chunk =>
         {
-            return await RetryHelper.ExecuteAsync(async () =>
+            try
             {
-                var result = await robinhoodService.GetQuotesAsync(token, [.. chunk], cancellationToken);
-                return result.Where(y => !string.IsNullOrWhiteSpace(y?.Symbol));
-            }, 5000, cancellationToken);
-        });
+                var items = await RetryHelper.ExecuteAsync(async () => (await request([.. chunk])).ToList(),
+                    5000, cancellationToken, timeProvider: timeProvider);
+                return (Chunk: chunk, Items: items, Error: null);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                return (Chunk: chunk, Items: new List<T>(), Error: ex.Message.Split('\n')[0].Trim());
+            }
+        }));
 
-        var results = await Task.WhenAll(tasks);
-        return [.. results.SelectMany(x => x)];
+        var failed = results.Where(x => x.Error != null).ToList();
+        if (failed.Count > 0)
+            Log($"{failed.Count} of {results.Length} requests for {description} failed - {failed[0].Error}");
+
+        return ([.. results.SelectMany(x => x.Items)], [.. failed.SelectMany(x => x.Chunk)]);
     }
 
     public async Task StartTrading(string token,
@@ -94,35 +95,55 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
         CancellationToken cancellationToken)
     {
         //Get related fundamentals and quotes
-        var symbols = instruments.Select(x => x.Symbol).Except(blackList).ToList();
-        var fundamentalsTask = GetAllFundamentalsAsync(token, symbols, cancellationToken);
-        var quotesTask = GetAllQuotesAsync(token, symbols, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var symbols = instruments.Select(x => x.Symbol)
+            .Except(blackList)
+            .Where(x => !_retryMissingAt.TryGetValue(x, out var retryAt) || retryAt <= now)
+            .ToList();
+        var fundamentalsTask = GetInPagesAsync("stock details", symbols,
+            x => robinhoodService.GetStockDetailsAsync(token, x, cancellationToken), cancellationToken);
+        var quotesTask = GetInPagesAsync<Quote>("quotes", symbols,
+            async x => (await robinhoodService.GetQuotesAsync(token, x, cancellationToken)).Where(y => !string.IsNullOrWhiteSpace(y?.Symbol)), cancellationToken);
 
         await Task.WhenAll(fundamentalsTask, quotesTask);
 
         //Create lookups for faster access - O(1) instead of O(n) for joins
-        var fundamentalsLookup = fundamentalsTask.Result.ToDictionary(x => x.Instrument, x => x);
-        var quotesLookup = quotesTask.Result.ToDictionary(x => x.Symbol, x => x);
+        var (fundamentals, unansweredFundamentals) = fundamentalsTask.Result;
+        var (quotes, unansweredQuotes) = quotesTask.Result;
+        var fundamentalsLookup = fundamentals.DistinctBy(x => x.Instrument).ToDictionary(x => x.Instrument, x => x);
+        var quotesLookup = quotes.DistinctBy(x => x.Symbol).ToDictionary(x => x.Symbol, x => x);
         //var indicatorsLookup = indicators.ToDictionary(x => x.Symbol, x => x);etrkjdgf,kjkj
 
         //Join and parse details into one object to store in postgresql.
         var stocksWithDetails = new List<(Instrument Stock, StockHistory StockDetails, Indicator Indicators)>(instruments.Count);
-        var processedSymbols = new HashSet<string>(instruments.Count);
+        var requested = symbols.ToHashSet();
 
-        foreach (var instrument in instruments)
+        foreach (var instrument in instruments.Where(x => requested.Contains(x.Symbol)))
         {
-            if (!fundamentalsLookup.TryGetValue(instrument.Url, out var fundamental) ||
-                !quotesLookup.TryGetValue(instrument.Symbol, out var quote))
+            var hasFundamental = fundamentalsLookup.TryGetValue(instrument.Url, out var fundamental);
+
+            //Thinly traded stocks are left out for the rest of the day
+            if (fundamental?.AverageVolume <= MinAverageVolume)
+            {
+                blackList.Add(instrument.Symbol);
                 continue;
+            }
+
+            if (!hasFundamental || fundamental.AverageVolume == null || !quotesLookup.TryGetValue(instrument.Symbol, out var quote))
+            {
+                //Robinhood answered without this stock, so ask again later. If the request itself failed, ask again next round.
+                if (!unansweredFundamentals.Contains(instrument.Symbol) && !unansweredQuotes.Contains(instrument.Symbol))
+                    _retryMissingAt[instrument.Symbol] = now + MissingStockRetryInterval;
+                continue;
+            }
+
+            _retryMissingAt.Remove(instrument.Symbol);
 
             var stockHistory = StockHistoryMapper.ToStockHistory(fundamental, quote);
             //indicatorsLookup.TryGetValue(instrument.Symbol, out var indicator);
 
             stocksWithDetails.Add((instrument, stockHistory, null));//indicator
-            processedSymbols.Add(instrument.Symbol);
         }
-
-        blackList.UnionWith(symbols.Where(x => !processedSymbols.Contains(x)));
 
         foreach (var x in stocksWithDetails)
         {
@@ -310,19 +331,58 @@ public class RobinhoodDataManager(RobinhoodService robinhoodService,
             }
         }
 
-        try
-        {
-            var stockHistoriesToInsert = stocksWithDetails
+        //Rows that couldn't be saved earlier go first
+        var rows = _unsavedRows
+            .Concat(stocksWithDetails
                 .Where(x => dictStockInfo.TryGetValue(x.Stock.Symbol, out var info) && info.IsUpdated)
-                .Select(x => x.StockDetails)
-                .ToList();
+                .Select(x => x.StockDetails))
+            .ToList();
 
-            if (stockHistoriesToInsert.Count > 0)
-                await postgresService.BulkInsert(stockHistoriesToInsert, "stock_history", cancellationToken);
-        }
-        catch (Exception ex)
+        if (rows.Count > 0)
+            _unsavedRows = await SaveAsync(rows, cancellationToken);
+
+        if (_unsavedRows.Count > MaxUnsavedRows)
         {
-            LogHelper.WriteToFile($"BulkInsert failed - {ex}");
+            var excess = _unsavedRows.Count - MaxUnsavedRows;
+            Log($"Too many unsaved rows. Dropping the oldest {excess}.");
+            _unsavedRows.RemoveRange(0, excess);
         }
     }
+
+    /// <summary>
+    /// Saves the rows and returns any to try again next round. When the database refuses a value, splits the rows
+    /// until the bad one is alone, so only that one is lost.
+    /// </summary>
+    private async Task<List<StockHistory>> SaveAsync(List<StockHistory> rows, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await postgresService.BulkInsert(rows, "stock_history", cancellationToken);
+            return [];
+        }
+        catch (Exception ex) when (IsBadValue(ex))
+        {
+            if (rows.Count == 1)
+            {
+                Log($"{rows[0].Symbol} at {rows[0].UpdatedAt:u} can't be saved - {ex.Message}");
+                return [];
+            }
+
+            var half = rows.Count / 2;
+            var unsaved = await SaveAsync(rows.GetRange(0, half), cancellationToken);
+            unsaved.AddRange(await SaveAsync(rows.GetRange(half, rows.Count - half), cancellationToken));
+            return unsaved;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            Log($"Saving {rows.Count} rows failed. Trying again next round - {ex.Message}");
+            return rows;
+        }
+    }
+
+    //PostgreSQL error classes 22 (bad data) and 23 (broken table rule), or a number too big to send
+    private static bool IsBadValue(Exception ex) =>
+        ex is OverflowException or PostgresException { SqlState: ['2', '2' or '3', ..] };
+
+    private void Log(string message) => LogHelper.WriteToFile($"{timeProvider.GetLocalNow():yyyy-MM-dd HH:mm:ss} {message}");
 }

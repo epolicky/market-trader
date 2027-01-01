@@ -56,13 +56,28 @@ public class PostgresService
     {
         var properties = typeof(T).GetProperties();
         var columns = properties.Select(x => x.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? x.Name);
-        var copyCommand = $"COPY {tableName} ({string.Join(", ", columns)}) FROM STDIN (FORMAT BINARY)";
-        using var con = await _npgsqlDataSource.OpenConnectionAsync(cancellationToken);
-        using var writer = con.BeginBinaryImport(copyCommand);
+        var columnList = string.Join(", ", columns);
+        await using var con = await _npgsqlDataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await con.BeginTransactionAsync(cancellationToken);
 
-        foreach (var listItem in entities)
-            await WriteRow(writer, properties, listItem, cancellationToken);
-        writer.Complete();
+        // COPY can't skip rows that are already saved, so load a temporary table and insert from there.
+        await Run($"CREATE TEMP TABLE bulk_insert (LIKE {tableName} INCLUDING DEFAULTS) ON COMMIT DROP");
+
+        await using (var writer = await con.BeginBinaryImportAsync($"COPY bulk_insert ({columnList}) FROM STDIN (FORMAT BINARY)", cancellationToken))
+        {
+            foreach (var listItem in entities)
+                await WriteRow(writer, properties, listItem, cancellationToken);
+            await writer.CompleteAsync(cancellationToken);
+        }
+
+        await Run($"INSERT INTO {tableName} ({columnList}) SELECT {columnList} FROM bulk_insert ON CONFLICT DO NOTHING");
+        await transaction.CommitAsync(cancellationToken);
+
+        async Task Run(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, con, transaction);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     private async Task WriteRow<T>(NpgsqlBinaryImporter writer,

@@ -2,6 +2,7 @@
 using MarketTrader.Common.DataModels.Robinhood;
 using MarketTrader.WorkerService.Helpers.MarketTrader.WorkerService.Helpers;
 using Microsoft.Extensions.Options;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -13,7 +14,8 @@ using System.Threading.Tasks;
 namespace MarketTrader.WorkerService.Services;
 
 public class RobinhoodService(IHttpClientFactory httpClientFactory,
-IOptions<RobinhoodConfiguration> robinhoodConfiguration)
+IOptions<RobinhoodConfiguration> robinhoodConfiguration,
+TimeProvider timeProvider)
 {
     private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
     private readonly RobinhoodConfiguration _robinhoodConfiguration = robinhoodConfiguration.Value;
@@ -93,7 +95,7 @@ IOptions<RobinhoodConfiguration> robinhoodConfiguration)
                     instruments.AddRange(result.Results);
 
                 return result?.Next;
-            }, 5000, cancellationToken);
+            }, 5000, cancellationToken, timeProvider: timeProvider);
         }
 
         return instruments;

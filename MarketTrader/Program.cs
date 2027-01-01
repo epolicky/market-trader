@@ -54,6 +54,7 @@ namespace MarketTrader.WorkerService
                         return dataSourceBuilder.Build();
                     });
 
+                    services.AddSingleton(TimeProvider.System);
                     services.AddTransient<WorkerManager>();
                     services.AddTransient<RobinhoodDataManager>();
                     services.AddTransient<RobinhoodService>();

@@ -1,4 +1,5 @@
 ﻿using MarketTrader.Common.DataModels.MarketTrader;
+using MarketTrader.Common.DataModels.Robinhood;
 using MarketTrader.Common.Helpers;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.DataModels;
@@ -12,58 +13,56 @@ namespace MarketTrader.WorkerService.Managers;
 
 public class WorkerManager(RobinhoodDataManager robinhoodDataManager,
     RobinhoodService robinhoodService,
-    PostgresService postgresService)
+    PostgresService postgresService,
+    TimeProvider timeProvider)
 {
+    private static readonly TimeSpan MarketOpen = new(8, 30, 0);
+
+    private DateTime Now => timeProvider.GetLocalNow().DateTime;
+
     public async Task Run(CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
-            await ActiveStockMarket(cancellationToken);
+        await ActiveStockMarket(cancellationToken);
+        Environment.Exit(0);
     }
 
+    /// <summary>
+    /// Saves prices once a minute until the stop time. A round that fails is logged and the next one still runs,
+    /// so an outage only costs the minutes it lasts.
+    /// </summary>
     public async Task ActiveStockMarket(CancellationToken cancellationToken)
     {
-        //var isRunning = DateTime.Now.TimeOfDay > new TimeSpan(8, 0, 0) && DateTime.Now.TimeOfDay < new TimeSpan(15, 0, 0);
-        //
-        //if (isRunning)
-        //{
         var dictStockInfo = new Dictionary<string, DailyStockInfo>();
         var blackList = new HashSet<string>();
-
-        //var token = await RetryHelper.ExecuteAsync(robinhoodService.GetTokenAsync, 5000);
-
-        //if (string.IsNullOrWhiteSpace(token?.AccessToken))
-        //    throw new Exception("GetToken failed.");
-
-        var instruments = await robinhoodDataManager.GetAllInstrumentsAsync(cancellationToken);
-
-        //await postgresService.BulkInsert<Instrument>(instruments, "instrument", cancellationToken);
+        var instruments = new List<Instrument>();
         var indicators = new List<Indicator>();//await postgresService.GetIndicators();
-
-        if (instruments.Count == 0)
-        {
-            LogHelper.WriteToFile("Didn't return any instruments.");
-            return;
-        }
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            LogHelper.WriteToFile(DateTime.Now.ToString("HH:mm:ss"), true);
+            LogHelper.WriteToFile(Now.ToString("HH:mm:ss"), true);
 
-            if (DateTime.Now.TimeOfDay > new TimeSpan(8, 30, 0))
-                await robinhoodDataManager.StartTrading("", instruments, indicators, dictStockInfo, blackList, cancellationToken);//token.AccessToken
+            try
+            {
+                if (instruments.Count == 0)
+                {
+                    instruments = await robinhoodDataManager.GetAllInstrumentsAsync(cancellationToken);
 
-            if (DateTime.Now.TimeOfDay > MarketCalendar.GetStopTime(DateTime.Today))
+                    if (instruments.Count == 0)
+                        LogHelper.WriteToFile($"{Now:yyyy-MM-dd HH:mm:ss} Robinhood returned no stocks. Trying again in a minute.");
+                }
+
+                if (instruments.Count > 0 && Now.TimeOfDay > MarketOpen)
+                    await robinhoodDataManager.StartTrading("", instruments, indicators, dictStockInfo, blackList, cancellationToken);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                LogHelper.WriteToFile($"{Now:yyyy-MM-dd HH:mm:ss} Round failed. Trying again in a minute - {ex}");
+            }
+
+            if (Now.TimeOfDay > MarketCalendar.GetStopTime(Now.Date))
                 break;
 
-
-            await Task.Delay(TimeSpan.FromSeconds(60), cancellationToken);
+            await Task.Delay(TimeSpan.FromSeconds(60), timeProvider, cancellationToken);
         }
-
-        Environment.Exit(0);
-        //string backfillIndicatorsQuery = $"SELECT * FROM backfill_indicators(date('{DateTime.Today:yyyy-MM-dd}'), date('{DateTime.Today:yyyy-MM-dd}'))";
-        //postgresService.Execute(backfillIndicatorsQuery);
-        //}
-        //else
-        //    await Task.Delay(300000, cancellationToken); //Wait 5 minutes
     }
 }

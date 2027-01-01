@@ -62,7 +62,8 @@
                 Func<Task<T>> action,
                 int retryIntervalMs,
                 CancellationToken cancellationToken,
-                int maxAttemptCount = 3)
+                int maxAttemptCount = 3,
+                TimeProvider timeProvider = null)
             {
                 var exception = new Exception("Default RetryHelper Exception");
 
@@ -71,7 +72,7 @@
                     try
                     {
                         if (i > 0)
-                            await Task.Delay(retryIntervalMs, cancellationToken);
+                            await Task.Delay(TimeSpan.FromMilliseconds(retryIntervalMs), timeProvider ?? TimeProvider.System, cancellationToken);
 
                         return await action();
                     }

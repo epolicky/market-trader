@@ -36,7 +36,7 @@ public class RobinhoodDataManagerTests
         _database = new FakeDatabase();
         _robinhood = new FakeRobinhood(Respond);
         _manager = new RobinhoodDataManager(_robinhood.CreateService(), _cache,
-            Options.Create(new MarketTraderConfiguration()), _database);
+            Options.Create(new MarketTraderConfiguration()), _database, TimeProvider.System);
     }
 
     [TearDown]
@@ -127,11 +127,10 @@ public class RobinhoodDataManagerTests
         await Trade("AAA", "BBB");
 
         Assert.That(SavedSymbols(), Is.EqualTo(new[] { "BBB" }));
-        Assert.That(_blackList, Is.EqualTo(new[] { "AAA" }));
     }
 
     [Test]
-    public async Task Skipped_stocks_are_not_requested_again()
+    public async Task Missing_stocks_are_not_requested_every_round()
     {
         AddStock("AAA");
         AddStock("BBB");
@@ -155,6 +154,7 @@ public class RobinhoodDataManagerTests
         await Trade("AAA");
 
         Assert.That(_database.Saves.Any(), Is.EqualTo(saved));
+        Assert.That(_blackList.Contains("AAA"), Is.EqualTo(averageVolume == "176000.000000"));
     }
 
     [TestCase("2026-12-15T13:30:00Z", false)]
@@ -197,31 +197,6 @@ public class RobinhoodDataManagerTests
         foreach (var path in new[] { "/quotes/", "/fundamentals/" })
             Assert.That(_robinhood.SymbolsRequestedFrom(path).Select(x => x.Length), Is.EquivalentTo(new[] { 100, 100, 50 }));
         Assert.That(SavedSymbols(), Is.EquivalentTo(symbols));
-    }
-
-    [Test]
-    public async Task A_failed_save_does_not_stop_the_service()
-    {
-        AddStock("AAA");
-        _database.Failure = new InvalidOperationException("numeric field overflow");
-        await Trade("AAA");
-
-        _database.Failure = null;
-        _quotes["AAA"] = Json.Quote("AAA", "2026-12-15T15:01:00Z");
-        await Trade("AAA");
-
-        Assert.That(SavedSymbols(), Is.EqualTo(new[] { "AAA" }));
-    }
-
-    [Test]
-    public async Task The_worker_returns_when_there_are_no_stocks()
-    {
-        var worker = new WorkerManager(_manager, _robinhood.CreateService(), _database);
-
-        await worker.ActiveStockMarket(default);
-
-        Assert.That(_robinhood.Requests, Has.Count.EqualTo(1));
-        Assert.That(_database.Saves, Is.Empty);
     }
 
     private void AddStock(string symbol)

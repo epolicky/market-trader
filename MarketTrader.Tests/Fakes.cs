@@ -6,6 +6,7 @@ using MarketTrader.Common.DataModels.Robinhood;
 using MarketTrader.Common.Services;
 using MarketTrader.WorkerService.Services;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace MarketTrader.Tests;
 
@@ -32,7 +33,7 @@ public sealed class FakeRobinhood : HttpMessageHandler, IHttpClientFactory
 
     public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
-    public RobinhoodService CreateService() => new(this, Options.Create(new RobinhoodConfiguration
+    public RobinhoodService CreateService(TimeProvider timeProvider = null) => new(this, Options.Create(new RobinhoodConfiguration
     {
         BaseUrl = BaseUrl,
         ClientID = "",
@@ -40,7 +41,7 @@ public sealed class FakeRobinhood : HttpMessageHandler, IHttpClientFactory
         Username = "",
         Password = "",
         AccountNumber = ""
-    }));
+    }), timeProvider ?? TimeProvider.System);
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -59,13 +60,63 @@ public sealed class FakeDatabase() : PostgresService(null!)
     public List<(string Table, List<StockHistory> Rows)> Saves { get; } = [];
     public Exception Failure { get; set; }
 
+    /// <summary>Saves containing these stocks fail the way PostgreSQL does when a number is too big.</summary>
+    public HashSet<string> BadSymbols { get; set; } = [];
+
     public override Task BulkInsert<T>(List<T> entities, string tableName, CancellationToken cancellationToken)
     {
         if (Failure != null)
             throw Failure;
 
-        Saves.Add((tableName, entities.Cast<StockHistory>().ToList()));
+        var rows = entities.Cast<StockHistory>().ToList();
+        if (rows.Any(x => BadSymbols.Contains(x.Symbol)))
+            throw new PostgresException("numeric field overflow", "ERROR", "ERROR", PostgresErrorCodes.NumericValueOutOfRange);
+
+        Saves.Add((tableName, rows));
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>A clock that jumps ahead instead of waiting. Its local time is the time it is set to.</summary>
+public sealed class FakeClock(DateTime start) : TimeProvider
+{
+    private readonly object _lock = new();
+    private DateTimeOffset _now = new(start, TimeSpan.Zero);
+
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+    public override DateTimeOffset GetUtcNow()
+    {
+        lock (_lock) return _now;
+    }
+
+    public void Set(DateTime now)
+    {
+        lock (_lock) _now = new DateTimeOffset(now, TimeSpan.Zero);
+    }
+
+    public void Advance(TimeSpan time)
+    {
+        lock (_lock) _now += time;
+    }
+
+    public override ITimer CreateTimer(TimerCallback callback, object state, TimeSpan dueTime, TimeSpan period)
+    {
+        // Requests that wait at the same moment wait together, so they move the clock only once.
+        var due = GetUtcNow() + dueTime;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            lock (_lock) if (_now < due) _now = due;
+            callback(state);
+        });
+        return new StoppedTimer();
+    }
+
+    private sealed class StoppedTimer : ITimer
+    {
+        public bool Change(TimeSpan dueTime, TimeSpan period) => false;
+        public void Dispose() { }
+        public ValueTask DisposeAsync() => default;
     }
 }
 
