@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the trading calendar is needed from MarketTrader.Common -->
+    <Compile Include="..\MarketTrader.Common\Helpers\MarketCalendar.cs" Link="MarketCalendar.cs" />
+  </ItemGroup>
+
+</Project>

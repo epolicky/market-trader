@@ -12,6 +12,7 @@ TestResults/
 *.log
 
 # Local secrets
+*.local.json
 .env
 .env.*
 secrets.json
