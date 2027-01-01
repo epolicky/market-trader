@@ -1,6 +1,6 @@
 ﻿using Nest;
 
-namespace MarketTrader.Common.Models
+namespace MarketTrader.ElasticSearch.Models
 {
 
     [ElasticsearchType(RelationName = "marketstats")]

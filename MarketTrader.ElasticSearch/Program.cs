@@ -1,8 +1,7 @@
 ﻿// See https://aka.ms/new-console-template for more information
 using MarketTrader.Common.Configurations;
-using MarketTrader.Common.Mappers;
-using MarketTrader.Common.Models;
 using MarketTrader.Common.Services;
+using MarketTrader.ElasticSearch.Mappers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

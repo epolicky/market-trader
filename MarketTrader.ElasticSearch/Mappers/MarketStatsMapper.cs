@@ -1,7 +1,7 @@
 using MarketTrader.Common.DataModels.MarketTrader;
-using MarketTrader.Common.Models;
+using MarketTrader.ElasticSearch.Models;
 
-namespace MarketTrader.Common.Mappers
+namespace MarketTrader.ElasticSearch.Mappers
 {
     public static class MarketStatsMapper
     {
